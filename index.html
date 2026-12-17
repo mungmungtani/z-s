@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전기기사 실기 단답·계산 문제은행</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter, Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .answer-box {
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-400 text-slate-900 rounded">전기기사 실기</span>
+                        <span class="text-xs text-slate-400">단답 · 서술 · 계산 핵심 기출</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black mt-1 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-ruler text-emerald-400"></i> 전기기사 실기 마스터
+                    </h1>
+                </div>
+                <div class="flex items-center gap-3 text-xs bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
+                    <div>
+                        <span class="text-slate-400">정답률</span>
+                        <span class="font-bold text-emerald-400 ml-1" id="stat-rate">0%</span>
+                    </div>
+                    <div class="w-px h-3 bg-slate-600"></div>
+                    <div>
+                        <span class="text-slate-400">채점</span>
+                        <span class="font-bold text-white ml-1" id="stat-solved">0</span>
+                    </div>
+                    <div class="w-px h-3 bg-slate-600"></div>
+                    <div>
+                        <span class="text-slate-400">오답</span>
+                        <span class="font-bold text-rose-400 ml-1" id="stat-wrong">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 분야 선택 탭 -->
+            <nav class="flex gap-1.5 mt-4 overflow-x-auto no-scrollbar pb-1" id="category-tabs">
+                <!-- JS로 렌더링됨 -->
+            </nav>
+        </div>
+    </header>
+
+    <!-- 메인 학습 영역 -->
+    <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
+
+        <!-- 상단 컨트롤 바 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800" id="current-cat-title">전체 분야</h2>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full" id="cycle-badge">1회차</span>
+                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full" id="question-count">0문제</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="shuffleQuestions()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-shuffle"></i> 문제 섞기
+                </button>
+                <button onclick="resetWrongNotes()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-eraser"></i> 오답노트 비우기
+                </button>
+                <button onclick="resetProgress()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> 전체 초기화
+                </button>
+            </div>
+        </section>
+
+        <!-- 문제 리스트 컨테이너 -->
+        <section id="questions-container" class="space-y-4">
+            <!-- JS로 렌더링됨 -->
+        </section>
+
+        <!-- 1사이클 완료 시 다음 회차 안내 배너 -->
+        <div id="cycle-complete-banner" class="hidden bg-emerald-600 text-white rounded-2xl p-6 text-center space-y-3 shadow-md">
+            <p class="text-3xl">🎉</p>
+            <h3 class="text-lg sm:text-xl font-black" id="cycle-complete-title">현재 회차 문제를 모두 학습했습니다!</h3>
+            <p class="text-xs sm:text-sm text-emerald-100">오답 노트는 자동으로 유지되며, 다음 회차로 넘어가면 새로운 순서의 문제 세트가 시작됩니다.</p>
+            <button onclick="startNextCycle()" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-sm rounded-xl shadow transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-forward"></i> 다음 회차(새 문제 세트) 시작하기
+            </button>
+        </div>
+
+        <!-- 오답 노트 빈 상태 안내 -->
+        <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2 shadow-sm">
+            <p class="text-4xl">✨</p>
+            <h3 class="text-lg font-bold text-slate-800">저장된 오답이 없습니다!</h3>
+            <p class="text-xs text-slate-500">모범 답안을 확인한 뒤 '틀렸어요'를 누른 문제가 이곳에 자동으로 모아집니다.</p>
+        </div>
+
+    </main>
+
+    <!-- 알림 토스트 -->
+    <div id="toast-msg" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold z-50 flex items-center gap-2 whitespace-nowrap">
+        <i class="fa-solid fa-circle-info text-emerald-400"></i>
+        <span id="toast-text">알림</span>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+        <p>전기기사 실기시험 핵심 기출 단답·계산 문제은행 · 모든 채점 기록과 오답 노트는 브라우저에 자동 저장됩니다.</p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 분야 정의 및 실기 핵심 기출 데이터
+        // ==========================================
+        const CATEGORIES = [
+            { id: 'all', name: '전체 분야', icon: 'fa-layer-group' },
+            { id: 'substation', name: '수변전 설비', icon: 'fa-tower-observation' },
+            { id: 'sequence', name: '시퀀스/PLC', icon: 'fa-microchip' },
+            { id: 'calc', name: '조명/동력 계산', icon: 'fa-calculator' },
+            { id: 'kec', name: '접지/피뢰/KEC', icon: 'fa-shield-halved' },
+            { id: 'short', name: '감리/단답형', icon: 'fa-list-check' },
+            { id: 'wrong', name: '오답 노트', icon: 'fa-book-bookmark' }
+        ];
+
+        const QUESTION_BANK = [
+            // --- 수변전 설비 ---
+            {
+                id: 'sub-1',
+                category: 'substation',
+                type: '단답형',
+                q: '수변전 설비에서 몰드변압기의 장점 3가지를 쓰시오.',
+                answer: '① 난연성·불연성으로 화재의 위험이 적다.\n② 소형·경량화할 수 있다.\n③ 절연유의 점검·교환이 필요 없어 유지보수가 용이하다.',
+                tip: '그 외: 내습성·내진성이 우수함, 단시간 과부하 내량이 큼, 코로나 특성이 우수함.'
+            },
+            {
+                id: 'sub-2',
+                category: 'substation',
+                type: '단답형',
+                q: '변압기 병렬운전 조건 4가지를 쓰시오.',
+                answer: '① 극성이 같을 것\n② 권수비(1·2차 정격전압)가 같을 것\n③ 퍼센트 임피던스 강하가 같을 것\n④ 저항과 누설 리액턴스의 비가 같을 것',
+                tip: '단락사고 시 순환전류 방지와 부하 분담의 균형을 맞추기 위한 필수 조건입니다.'
+            },
+            {
+                id: 'sub-3',
+                category: 'substation',
+                type: '단답형',
+                q: '수변전 설비에서 PF(전력 퓨즈)의 장점 3가지와 단점 2가지를 쓰시오.',
+                answer: '[장점]\n① 소형·경량으로 가격이 저렴하다.\n② 고속도 차단이 가능하다.\n③ 소호 능력이 우수하고 유지보수가 간단하다.\n\n[단점]\n① 재투입이 불가능하다.\n② 과부하 전류 영역에서는 차단할 수 없다.',
+                tip: '단점에 "결상의 우려가 있다"도 자주 인정되는 정답입니다.'
+            },
+            {
+                id: 'sub-4',
+                category: 'substation',
+                type: '서술형',
+                q: '피뢰기(LA)의 구비조건 4가지를 쓰시오.',
+                answer: '① 충격방전 개시전압이 낮을 것\n② 상용주파 방전 개시전압이 높을 것\n③ 제한전압이 낮을 것\n④ 속류 차단 능력이 클 것',
+                tip: '추가로 "방전내량이 클 것", "특성이 변하지 않을 것"도 해당됩니다.'
+            },
+
+            // --- 시퀀스/PLC ---
+            {
+                id: 'seq-1',
+                category: 'sequence',
+                type: '단답형',
+                q: '시퀀스 제어 회로에서 인터록(Interlock) 회로의 정의를 간단히 쓰시오.',
+                answer: '어느 한 기기나 회로가 동작 중일 때, 다른 기기나 회로가 동시에 동작하지 못하도록 상호 구속(보호)하는 회로.',
+                tip: '전동기 정·역회전 제어나 Y-Δ 기동 회로 등에서 단락 사고를 방지하기 위해 필수적으로 사용합니다.'
+            },
+            {
+                id: 'seq-2',
+                category: 'sequence',
+                type: '단답형',
+                q: '3상 유도전동기의 Y-Δ 기동법에서 기동전류와 기동토크는 전전압 기동 시의 각각 몇 배가 되는가?',
+                answer: '기동전류: 1/3배\n기동토크: 1/3배',
+                tip: '상전압이 1/√3배로 낮아지므로 전류와 토크 모두 제곱인 1/3배로 감소합니다.'
+            },
+            {
+                id: 'seq-3',
+                category: 'sequence',
+                type: '단답형',
+                q: 'PLC(Programmable Logic Controller)의 구성요소 4가지를 쓰시오.',
+                answer: '① 중앙처리장치(CPU)\n② 메모리부\n③ 입력부(입력 모듈)\n④ 출력부(출력 모듈)',
+                tip: '전원부, 프로그래밍 장치(주변기기)를 포함해 5가지로도 출제됩니다.'
+            },
+
+            // --- 조명/동력 계산 ---
+            {
+                id: 'calc-1',
+                category: 'calc',
+                type: '계산형',
+                q: '면적 100[m²]의 사무실에 40[W] 형광등(광속 3,000[lm])을 사용하여 평균 조도 300[lx]를 유지하고자 한다. 조명률 0.5, 감광보상률 1.25일 때 필요한 등수는? (단, 소수점 이하는 절상)',
+                answer: 'N = (E · A · D) / (F · U) = (300 × 100 × 1.25) / (3,000 × 0.5) = 25등',
+                tip: 'FUN = EAD 공식! 감광보상률(D)이 주어지면 분자에 곱하고, 보수율(M=1/D)이 주어지면 분모에 곱합니다.'
+            },
+            {
+                id: 'calc-2',
+                category: 'calc',
+                type: '계산형',
+                q: '부하의 유효전력이 400[kW]이고 역률이 0.8(지상)일 때, 역률을 0.95로 개선하기 위해 필요한 전력용 콘덴서 용량[kVA]은?',
+                answer: 'Qc = P · (tanθ₁ - tanθ₂)\n= 400 × (0.75 - 0.3287) ≈ 168.53 [kVA]',
+                tip: '역률 0.8 → tanθ₁ = 0.6/0.8 = 0.75 / 역률 0.95 → tanθ₂ = √(1-0.95²)/0.95 ≈ 0.3287'
+            },
+            {
+                id: 'calc-3',
+                category: 'calc',
+                type: '계산형',
+                q: '단상 2선식 전선 1가닥의 저항이 0.2[Ω]인 선로에 10[A]의 전류가 흐를 때 전력손실[W]은?',
+                answer: 'Pl = 2 × I² × R = 2 × 10² × 0.2 = 40 [W]',
+                tip: '단상 2선식은 2×I²R, 3상 3선식은 3×I²R 임을 반드시 구분하세요.'
+            },
+
+            // --- 접지/피뢰/KEC ---
+            {
+                id: 'kec-1',
+                category: 'kec',
+                type: '단답형',
+                q: '한국전기설비규정(KEC)에서 접지시스템의 종류 3가지를 쓰시오.',
+                answer: '① 단독접지\n② 공통접지\n③ 통합접지',
+                tip: '구 제1·2·3종 접지 구분이 폐지되고 위 3가지 방식으로 통합되었습니다.'
+            },
+            {
+                id: 'kec-2',
+                category: 'kec',
+                type: '단답형',
+                q: 'KEC에서 피뢰시스템의 등급(레벨)은 몇 등급으로 구분하며, 각 등급의 회전구체 반지름[m]은?',
+                answer: 'I등급: 20m\nII등급: 30m\nIII등급: 45m\nIV등급: 60m',
+                tip: '숫자 20 - 30 - 45 - 60 은 실기 단답형 단골 암기 항목입니다.'
+            },
+            {
+                id: 'kec-3',
+                category: 'kec',
+                type: '단답형',
+                q: '감전 보호를 위한 등전위본딩의 종류 2가지를 쓰시오.',
+                answer: '① 주 등전위본딩\n② 보조 등전위본딩',
+                tip: '건축물 내 노출도전부와 계통외도전부 사이의 전위차를 없애기 위한 조치입니다.'
+            },
+
+            // --- 감리/단답형 ---
+            {
+                id: 'short-1',
+                category: 'short',
+                type: '단답형',
+                q: '예비전원 설비 중 축전지의 과방전·방치 등으로 발생하는 설페이션(Sulfation) 현상의 원인 3가지를 쓰시오.',
+                answer: '① 방전 후 장시간 방치한 경우\n② 반복하여 과방전한 경우\n③ 전해액이 부족하여 극판이 공기 중에 노출된 경우',
+                tip: '그 외: 불충분한 충전을 반복한 경우, 전해액 온도가 지나치게 높은 경우.'
+            },
+            {
+                id: 'short-2',
+                category: 'short',
+                type: '단답형',
+                q: '전선의 굵기 선정 시 고려해야 할 3가지 요소를 쓰시오.',
+                answer: '① 허용전류\n② 전압강하\n③ 기계적 강도',
+                tip: '실기 기초 중의 기초 단답 문제입니다.'
+            },
+            {
+                id: 'short-3',
+                category: 'short',
+                type: '단답형',
+                q: '정전작업 시 작업 전 조치사항(안전조치) 4가지를 쓰시오.',
+                answer: '① 개폐기 개방 및 시건장치(잠금장치) 설치\n② 검전기를 이용한 무전압 확인\n③ 단락접지기구를 이용한 단락접지\n④ 작업 중 표지판 게시 및 감시인 배치',
+                tip: '감전 사고 예방을 위한 필수 4단계 절차입니다.'
+            }
+        ];
+
+        // ==========================================
+        // 2. 상태 관리 및 저장 (localStorage)
+        // ==========================================
+        let currentCat = 'all';
+        let displayQuestions = [...QUESTION_BANK];
+        let results = {}; // { questionId: 'correct' | 'wrong' }
+        let revealedIds = new Set(); // 정답 보기 토글 상태
+        let wrongIds = new Set();
+        let currentCycle = 1;
+        let totalSolvedHistory = 0;
+
+        function loadState() {
+            try {
+                const sResults = localStorage.getItem('ee_prac_results');
+                const sWrong = localStorage.getItem('ee_prac_wrong');
+                const sCycle = localStorage.getItem('ee_prac_cycle');
+                const sTotal = localStorage.getItem('ee_prac_total_history');
+                if (sResults) results = JSON.parse(sResults);
+                if (sWrong) wrongIds = new Set(JSON.parse(sWrong));
+                if (sCycle) currentCycle = parseInt(sCycle, 10) || 1;
+                if (sTotal) totalSolvedHistory = parseInt(sTotal, 10) || 0;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('ee_prac_results', JSON.stringify(results));
+                localStorage.setItem('ee_prac_wrong', JSON.stringify([...wrongIds]));
+                localStorage.setItem('ee_prac_cycle', String(currentCycle));
+                localStorage.setItem('ee_prac_total_history', String(totalSolvedHistory));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // ==========================================
+        // 3. UI 렌더링 및 이벤트
+        // ==========================================
+        function renderTabs() {
+            const nav = document.getElementById('category-tabs');
+            nav.innerHTML = CATEGORIES.map(cat => {
+                const isActive = currentCat === cat.id;
+                const badge = cat.id === 'wrong' && wrongIds.size > 0
+                    ? `<span class="ml-1 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full">${wrongIds.size}</span>`
+                    : '';
+                return `
+                    <button onclick="selectCategory('${cat.id}')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+                            isActive
+                                ? 'bg-emerald-400 text-slate-900 shadow-sm'
+                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }">
+                        <i class="fa-solid ${cat.icon}"></i>
+                        <span>${cat.name}</span>${badge}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(catId) {
+            currentCat = catId;
+            if (catId === 'all') {
+                displayQuestions = [...QUESTION_BANK];
+            } else if (catId === 'wrong') {
+                displayQuestions = QUESTION_BANK.filter(q => wrongIds.has(q.id));
+            } else {
+                displayQuestions = QUESTION_BANK.filter(q => q.category === catId);
+            }
+            const catObj = CATEGORIES.find(c => c.id === catId);
+            document.getElementById('current-cat-title').innerText = catObj ? catObj.name : '';
+            renderTabs();
+            renderQuestions();
+        }
+
+        function updateStats() {
+            const keys = Object.keys(results);
+            const total = keys.length;
+            const correctCount = keys.filter(k => results[k] === 'correct').length;
+            const rate = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+
+            document.getElementById('stat-solved').innerText = `${total}/${QUESTION_BANK.length} (누적 ${totalSolvedHistory})`;
+            document.getElementById('stat-rate').innerText = `${rate}%`;
+            document.getElementById('stat-wrong').innerText = wrongIds.size;
+            const cycleBadge = document.getElementById('cycle-badge');
+            if (cycleBadge) cycleBadge.innerText = `${currentCycle}회차`;
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            const emptyState = document.getElementById('empty-state');
+            const completeBanner = document.getElementById('cycle-complete-banner');
+            document.getElementById('question-count').innerText = `${displayQuestions.length}문제`;
+
+            if (displayQuestions.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                completeBanner.classList.add('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // 현재 화면의 모든 문제를 채점했는지 확인 (오답노트 제외)
+            const allDone = currentCat !== 'wrong' && displayQuestions.every(q => results[q.id] !== undefined);
+            if (allDone) {
+                document.getElementById('cycle-complete-title').innerText = `${currentCycle}회차 문제를 모두 학습했습니다!`;
+                completeBanner.classList.remove('hidden');
+            } else {
+                completeBanner.classList.add('hidden');
+            }
+
+            container.innerHTML = displayQuestions.map((q, idx) => {
+                const status = results[q.id]; // undefined | 'correct' | 'wrong'
+                const isRevealed = revealedIds.has(q.id) || status !== undefined;
+                const catName = CATEGORIES.find(c => c.id === q.category)?.name || '';
+                const borderCls = status === 'correct'
+                    ? 'border-emerald-300'
+                    : status === 'wrong'
+                        ? 'border-rose-300'
+                        : 'border-slate-200';
+
+                return `
+                    <article class="bg-white rounded-2xl border ${borderCls} p-5 shadow-sm space-y-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-black text-emerald-600">Q${String(idx + 1).padStart(2, '0')}</span>
+                                    <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 rounded">${catName}</span>
+                                    <span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-50 text-indigo-700 rounded">${q.type}</span>
+                                </div>
+                                <h3 class="text-base font-bold text-slate-900 leading-snug">${q.q}</h3>
+                            </div>
+                            ${status ? `
+                                <span class="shrink-0 px-2.5 py-1 text-xs font-bold rounded-full ${status === 'correct' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                    ${status === 'correct' ? '정답' : '오답'}
+                                </span>
+                            ` : ''}
+                        </div>
+
+                        <!-- 정답 보기 / 가리기 버튼 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <button onclick="toggleReveal('${q.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition flex items-center gap-1.5">
+                                <i class="fa-solid ${isRevealed ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                                ${isRevealed ? '모범 답안 숨기기' : '모범 답안 및 해설 보기'}
+                            </button>
+
+                            <div class="flex items-center gap-2">
+                                <button onclick="markResult('${q.id}', 'correct')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${status === 'correct' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">
+                                    <i class="fa-solid fa-check"></i> 맞았어요
+                                </button>
+                                <button onclick="markResult('${q.id}', 'wrong')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${status === 'wrong' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'}">
+                                    <i class="fa-solid fa-xmark"></i> 틀렸어요
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 모범 답안 박스 -->
+                        ${isRevealed ? `
+                            <div class="answer-box bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs sm:text-sm">
+                                <div class="font-bold text-emerald-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-check"></i> 모범 답안
+                                </div>
+                                <p class="text-slate-800 whitespace-pre-line font-medium leading-relaxed">${q.answer}</p>
+                                <div class="pt-2 border-t border-slate-200 text-xs text-slate-600 flex items-start gap-1.5">
+                                    <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i>
+                                    <span>${q.tip}</span>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function toggleReveal(qid) {
+            if (revealedIds.has(qid)) {
+                revealedIds.delete(qid);
+            } else {
+                revealedIds.add(qid);
+            }
+            renderQuestions();
+        }
+
+        function markResult(qid, status) {
+            if (results[qid] === undefined) {
+                totalSolvedHistory++;
+            }
+            results[qid] = status;
+            revealedIds.add(qid);
+            if (status === 'correct') {
+                wrongIds.delete(qid);
+                showToast('정답으로 체크되었습니다! 👏');
+            } else {
+                wrongIds.add(qid);
+                showToast('오답 노트에 자동 저장되었습니다.');
+            }
+            saveState();
+            updateStats();
+            renderTabs();
+            renderQuestions();
+        }
+
+        function startNextCycle() {
+            currentCycle++;
+            displayQuestions.forEach(q => {
+                delete results[q.id];
+                revealedIds.delete(q.id);
+            });
+            for (let i = displayQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [displayQuestions[i], displayQuestions[j]] = [displayQuestions[j], displayQuestions[i]];
+            }
+            saveState();
+            updateStats();
+            renderTabs();
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`${currentCycle}회차가 시작되었습니다! 문제가 새롭게 섞였습니다.`);
+        }
+
+        function resetWrongNotes() {
+            wrongIds.clear();
+            saveState();
+            updateStats();
+            renderTabs();
+            if (currentCat === 'wrong') {
+                selectCategory('wrong');
+            }
+            showToast('오답 노트가 깔끔하게 비워졌습니다.');
+        }
+
+        function shuffleQuestions() {
+            for (let i = displayQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [displayQuestions[i], displayQuestions[j]] = [displayQuestions[j], displayQuestions[i]];
+            }
+            renderQuestions();
+            showToast('문제 순서를 무작위로 섞었습니다.');
+        }
+
+        function resetProgress() {
+            results = {};
+            revealedIds.clear();
+            wrongIds.clear();
+            currentCycle = 1;
+            totalSolvedHistory = 0;
+            saveState();
+            updateStats();
+            selectCategory(currentCat);
+            showToast('모든 채점 기록, 회차, 오답 노트가 초기화되었습니다.');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            document.getElementById('toast-text').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+        }
+
+        // 초기 실행
+        window.onload = function () {
+            loadState();
+            updateStats();
+            selectCategory('all');
+        };
+    </script>
+</body>
+</html>
